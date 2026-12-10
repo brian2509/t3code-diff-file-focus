@@ -1,0 +1,5 @@
+install.log
+watch.log
+watch.log.old
+watch.state.json
+*.png
