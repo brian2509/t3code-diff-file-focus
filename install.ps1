@@ -18,11 +18,7 @@ function Get-AppProcesses {
 $host.UI.RawUI.WindowTitle = 'T3 Code mod: diff file focus'
 Start-Transcript -Path (Join-Path $PSScriptRoot 'install.log') -Append | Out-Null
 
-# The watcher pauses while this runs, so the two never patch at once. It comes back afterwards
-# when it was installed before or -Watch asks for it, and stays off after -Restore, or it would
-# patch the restored archive again.
 $hadWatcher = [bool](Get-ScheduledTask -TaskName 'T3 Code diff mod watcher' -ErrorAction SilentlyContinue)
-& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $watcher -Uninstall | Out-Null
 $keepWatching = -not $Restore -and ($Watch -or $hadWatcher)
 
 if (Get-AppProcesses) {
@@ -33,6 +29,11 @@ if (Get-AppProcesses) {
   }
   Write-Host ''
 }
+
+# The watcher pauses only from here on, so this window closing while it waits leaves the watcher
+# in place. It comes back afterwards when it was installed before or -Watch asks for it, and
+# stays off after -Restore, or it would patch the restored archive again.
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $watcher -Uninstall | Out-Null
 
 $patchArgs = @("$PSScriptRoot\patch.mjs") + $(if ($Restore) { @('--restore') } else { @() })
 if (Get-Command node -ErrorAction SilentlyContinue) {
