@@ -27,7 +27,7 @@ $patcher = Join-Path $PSScriptRoot 'patch.mjs'
 $logFile = Join-Path $stateDir 'watch.log'
 $stateFile = Join-Path $stateDir 'watch.state.json'
 # Patcher errors that mean the app's code no longer matches; anything else is worth retrying.
-$shapeError = 'needs updating|not found|does not parse|another T3 Code version'
+$shapeError = 'needs updating|expected one|not found|does not parse|another T3 Code version'
 
 if ($Install -or $Uninstall) {
   Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue | ForEach-Object {
@@ -96,12 +96,12 @@ function Invoke-Patcher([string[]]$extra) {
   $patchArgs = @($patcher, '--asar', $asar) + $extra
   $node = Get-Command node -ErrorAction SilentlyContinue
   if ($node) {
-    $output = & $node.Source @patchArgs 2>&1 | Out-String
+    $output = & $node.Source @patchArgs 2>&1 | ForEach-Object { "$_" } | Out-String
   } else {
     # No Node on PATH: T3 Code's own Electron runs the script as Node.
     $exe = Get-ChildItem $appDir -Filter 'T3 Code*.exe' | Where-Object Name -notlike 'Uninstall*' | Select-Object -First 1
     $env:ELECTRON_RUN_AS_NODE = '1'
-    $output = & $exe.FullName @patchArgs 2>&1 | Out-String
+    $output = & $exe.FullName @patchArgs 2>&1 | ForEach-Object { "$_" } | Out-String
     Remove-Item Env:ELECTRON_RUN_AS_NODE
   }
   return @{ ok = ($LASTEXITCODE -eq 0); output = $output.Trim() }

@@ -22,7 +22,7 @@ import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "__t3mod6";
+const VERSION = "__t3mod7";
 const ANY_VERSION = /__t3(fileFocus|mod\d+)/;
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -457,19 +457,17 @@ export function patchDiffTree(source) {
 
 // T3 sends any letter typed outside a text field to the composer and stops the event. f / F from
 // inside the Diff panel or the PR Code tab (diff or file tree) are left alone so those can step
-// files with them.
-const KEYS_NEEDLE = "closest(`[data-keybinding-capture]`))return;let{keybindings:n}=e;";
+// files with them. The handler is found by its shape: an arrow whose first statement bails out on
+// [data-keybinding-capture], followed shortly by the composer's insertTextAtEnd.
+const KEYS_REGEX = /\b([A-Za-z_$][\w$]*)=>\{if\([^;{}]*?closest\(`\[data-keybinding-capture\]`\)[^;{}]*?\)return;(?=[\s\S]{0,1500}?\.insertTextAtEnd\()/;
+const KEYS_NEEDLE = "[data-keybinding-capture]";
 
 export function patchThreadKeys(source) {
-  return (
-    `/*${VERSION}*/` +
-    replaceOnce(
-      source,
-      KEYS_NEEDLE,
-      `${KEYS_NEEDLE}if((t.key==="f"||t.key==="F")&&!t.ctrlKey&&!t.metaKey&&!t.altKey&&t.target instanceof Node&&[...document.querySelectorAll(${JSON.stringify(MOD_ROOTS)})].some(x=>(x.parentElement??x).contains(t.target)))return;`,
-      "thread key handler",
-    )
-  );
+  const m = matchOnce(source, KEYS_REGEX, "thread key handler");
+  const t = m[1];
+  const guard = `if((${t}.key==="f"||${t}.key==="F")&&!${t}.ctrlKey&&!${t}.metaKey&&!${t}.altKey&&${t}.target instanceof Node&&[...document.querySelectorAll(${JSON.stringify(MOD_ROOTS)})].some(x=>(x.parentElement??x).contains(${t}.target)))return;`;
+  const at = m.index + m[0].length;
+  return `/*${VERSION}*/` + source.slice(0, at) + guard + source.slice(at);
 }
 
 // ---------- main ----------
@@ -497,7 +495,10 @@ function findChunks(archive) {
   // The thread view's key handler moves between chunks across builds (ThreadRouteView, ChatView).
   const keys = Object.keys(assets)
     .filter((name) => name.endsWith(".js") && name !== panelNames[0] && !assets[name].unpacked && !assets[name].files)
-    .filter((name) => readEntry(archive, assets[name]).toString("utf8").includes(KEYS_NEEDLE));
+    .filter((name) => {
+      const text = readEntry(archive, assets[name]).toString("utf8");
+      return text.includes(KEYS_NEEDLE) && KEYS_REGEX.test(text);
+    });
   if (keys.length !== 1) fail(`expected one thread key handler chunk, found ${keys.length}`);
   const pr = Object.keys(assets).filter((name) => /^PullRequestCodeTab-.*\.js$/.test(name));
   return { assets, panel: panelNames[0], tree: tree[0], keys: keys[0], pr: pr.length === 1 ? pr[0] : null };
