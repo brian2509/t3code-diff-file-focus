@@ -1,6 +1,6 @@
 # t3code-diff-file-focus
 
-**Works with T3 Code Nightly, tested up to `0.1.16-nightly.20261210.6017` (Windows).** Stable
+**Works with T3 Code Nightly, tested up to `0.1.17-nightly.20261214.6195` (Windows).** Stable
 releases are untested.
 
 An unofficial mod for the [T3 Code](https://github.com/pingdotgg/t3code) desktop app on Windows.
@@ -45,7 +45,7 @@ stepping, zoom and a denser, higher-contrast diff.
 - Windows, with T3 Code installed per user in `%LOCALAPPDATA%\Programs\t3code`.
 - Windows PowerShell 5.1 (built in). Node.js on `PATH` is used when present; otherwise T3 Code's
   own Electron runs the patcher.
-- T3 Code Nightly; tested on the December 2026 nightlies up to `0.1.16-nightly.20261210.6017`.
+- T3 Code Nightly; tested on the December 2026 nightlies up to `0.1.17-nightly.20261214.6195`.
   Stable installs to the same folder, so the scripts find it, but its code is untested. When a
   build does not match, the patcher refuses and changes nothing.
 
